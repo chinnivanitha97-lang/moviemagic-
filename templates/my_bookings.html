@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}My Bookings - Movie Magic{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .bookings-list {
+        display: grid;
+        gap: 1rem;
+    }
+
+    .booking-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 1.25rem 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .booking-id {
+        font-size: 0.82rem;
+        color: var(--accent-gold);
+        font-weight: 700;
+        letter-spacing: 0.5px;
+    }
+
+    .booking-meta {
+        color: var(--text-muted);
+        font-size: 0.9rem;
+        margin-top: 0.25rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>My Bookings</h1>
+    <a href="{{ url_for('index') }}" class="btn btn-primary">Book Another Movie</a>
+</div>
+
+{% if bookings %}
+    <div class="bookings-list">
+        {% for b in bookings %}
+            <div class="booking-card">
+                <div>
+                    <div class="booking-id">{{ b.booking_id }}</div>
+                    <h2 style="font-size: 1.2rem; margin-top: 0.2rem;">{{ b.movie_title }}</h2>
+                    <div class="booking-meta">
+                        {{ b.location }} &bull; {{ b.showtime }} &bull; Seats: <strong>{{ b.seats | join(', ') }}</strong>
+                    </div>
+                    <div class="booking-meta">Booked on: {{ b.booked_at }}</div>
+                </div>
+                <div style="text-align: right;">
+                    <div style="font-size: 1.25rem; font-weight: 800; color: var(--success);">
+                        ${{ b.total_price }}
+                    </div>
+                    <span style="font-size: 0.8rem; color: var(--text-muted);">Confirmed</span>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div style="text-align: center; padding: 3rem; background: var(--bg-card); border-radius: 14px; border: 1px dashed var(--border-color);">
+        <h2>No bookings yet</h2>
+        <p style="color: var(--text-muted); margin: 0.75rem 0 1.25rem;">
+            You haven't booked any movie tickets yet.
+        </p>
+        <a href="{{ url_for('index') }}" class="btn btn-primary">Explore Movies</a>
+    </div>
+{% endif %}
+{% endblock %}

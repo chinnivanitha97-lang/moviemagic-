@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+
+{% block title %}Movie Magic - Book Tickets Online{% endblock %}
+
+{% block extra_css %}
+<style>
+    .hero {
+        background: linear-gradient(135deg, #1b2038 0%, #0f172a 100%);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        padding: 3rem 2rem;
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+
+    .hero h1 {
+        font-size: 2.5rem;
+        margin-bottom: 0.75rem;
+        font-weight: 800;
+    }
+
+    .hero h1 span {
+        color: var(--accent-gold);
+    }
+
+    .hero p {
+        color: var(--text-muted);
+        max-width: 600px;
+        margin: 0 auto 1.75rem;
+    }
+
+    .search-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        justify-content: center;
+        max-width: 850px;
+        margin: 0 auto;
+    }
+
+    .search-bar input,
+    .search-bar select {
+        padding: 0.75rem 1rem;
+        border-radius: 8px;
+        border: 1px solid var(--border-color);
+        background: var(--bg-primary);
+        color: var(--text-primary);
+        font-size: 0.95rem;
+        min-width: 180px;
+        flex: 1;
+    }
+
+    .movies-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 1.5rem;
+    }
+
+    .movie-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .movie-card:hover {
+        transform: translateY(-4px);
+        border-color: var(--accent-gold);
+    }
+
+    .movie-poster {
+        height: 170px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 3rem;
+        position: relative;
+    }
+
+    .movie-rating {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        background: rgba(0, 0, 0, 0.75);
+        color: var(--accent-gold);
+        padding: 0.25rem 0.6rem;
+        border-radius: 6px;
+        font-size: 0.8rem;
+        font-weight: 700;
+    }
+
+    .movie-body {
+        padding: 1.25rem;
+        display: flex;
+        flex-direction: column;
+        flex: 1;
+    }
+
+    .movie-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        margin-bottom: 0.4rem;
+    }
+
+    .movie-meta {
+        color: var(--text-muted);
+        font-size: 0.88rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .movie-desc {
+        color: var(--text-muted);
+        font-size: 0.9rem;
+        margin-bottom: 1.25rem;
+        flex: 1;
+    }
+
+    .movie-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-top: 1px solid var(--border-color);
+        padding-top: 1rem;
+    }
+
+    .movie-price {
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: var(--accent-gold);
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 3rem 1.5rem;
+        background: var(--bg-card);
+        border-radius: 14px;
+        border: 1px dashed var(--border-color);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <h1>Experience Cinema <span>Like Never Before</span></h1>
+    <p>Search movies by location or genre, pick your favorite seats in real time, and get instant email confirmations.</p>
+
+    <form class="search-bar" method="GET" action="{{ url_for('index') }}">
+        <input type="text" name="q" placeholder="Search movie title..." value="{{ search_query }}">
+        <select name="location">
+            <option value="">All Locations</option>
+            {% for loc in locations %}
+                <option value="{{ loc }}" {% if loc == selected_location %}selected{% endif %}>{{ loc }}</option>
+            {% endfor %}
+        </select>
+        <select name="genre">
+            <option value="">All Genres</option>
+            {% for g in genres %}
+                <option value="{{ g }}" {% if g == selected_genre %}selected{% endif %}>{{ g }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary">Search</button>
+        {% if selected_location or selected_genre or search_query %}
+            <a href="{{ url_for('index') }}" class="btn btn-outline">Reset</a>
+        {% endif %}
+    </form>
+</section>
+
+{% if movies %}
+    <div class="movies-grid">
+        {% for movie in movies %}
+            <article class="movie-card">
+                <div class="movie-poster" style="background: {{ movie.get('poster_color', '#1e3a8a') }};">
+                    🎥
+                    <span class="movie-rating">{{ movie.get('rating', 'PG-13') }}</span>
+                </div>
+                <div class="movie-body">
+                    <h2 class="movie-title">{{ movie.title }}</h2>
+                    <div class="movie-meta">
+                        {{ movie.genre }} &bull; {{ movie.location }} &bull; {{ movie.showtime }}
+                    </div>
+                    <p class="movie-desc">{{ movie.get('description', 'Book your tickets now.') }}</p>
+                    <div class="movie-footer">
+                        <span class="movie-price">${{ movie.price }}</span>
+                        <a href="{{ url_for('movie_detail', movie_id=movie.movie_id) }}" class="btn btn-primary">Select Seats</a>
+                    </div>
+                </div>
+            </article>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="empty-state">
+        <h2>No movies found</h2>
+        <p style="color: var(--text-muted); margin: 0.75rem 0 1.25rem;">
+            If your DynamoDB <code>MovieMagic_Movies</code> table is empty, you can populate sample movies with one click.
+        </p>
+        <a href="{{ url_for('seed_movies') }}" class="btn btn-primary">Load Sample Movies</a>
+    </div>
+{% endif %}
+{% endblock %}

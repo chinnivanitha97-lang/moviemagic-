@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Booking Confirmed - Movie Magic{% endblock %}
+
+{% block extra_css %}
+<style>
+    .confirmation-card {
+        max-width: 600px;
+        margin: 2rem auto;
+        background: var(--bg-card);
+        border: 1px solid var(--success);
+        border-radius: 16px;
+        padding: 2.25rem;
+        text-align: center;
+    }
+
+    .check-badge {
+        width: 64px;
+        height: 64px;
+        border-radius: 50%;
+        background: rgba(34, 197, 94, 0.15);
+        color: var(--success);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        margin-bottom: 1rem;
+    }
+
+    .ticket-details {
+        background: var(--bg-primary);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 1.25rem;
+        margin: 1.5rem 0;
+        text-align: left;
+    }
+
+    .ticket-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.45rem 0;
+        border-bottom: 1px solid var(--border-color);
+        font-size: 0.95rem;
+    }
+
+    .ticket-row:last-child {
+        border-bottom: none;
+    }
+
+    .sns-status {
+        font-size: 0.9rem;
+        padding: 0.75rem;
+        border-radius: 8px;
+        margin-bottom: 1.5rem;
+        background: rgba(59, 130, 246, 0.12);
+        color: #bfdbfe;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="confirmation-card">
+    <div class="check-badge">✓</div>
+    <h1>Booking Confirmed!</h1>
+    <p style="color: var(--text-muted); margin-top: 0.4rem;">
+        Your tickets are reserved. Here is your booking summary:
+    </p>
+
+    <div class="ticket-details">
+        <div class="ticket-row">
+            <span style="color: var(--text-muted);">Booking ID</span>
+            <strong>{{ booking.booking_id }}</strong>
+        </div>
+        <div class="ticket-row">
+            <span style="color: var(--text-muted);">Movie</span>
+            <strong>{{ booking.movie_title }}</strong>
+        </div>
+        <div class="ticket-row">
+            <span style="color: var(--text-muted);">Location</span>
+            <span>{{ booking.location }}</span>
+        </div>
+        <div class="ticket-row">
+            <span style="color: var(--text-muted);">Showtime</span>
+            <span>{{ booking.showtime }}</span>
+        </div>
+        <div class="ticket-row">
+            <span style="color: var(--text-muted);">Seats</span>
+            <strong style="color: var(--accent-gold);">{{ booking.seats | join(', ') }}</strong>
+        </div>
+        <div class="ticket-row">
+            <span style="color: var(--text-muted);">Total Paid</span>
+            <strong style="color: var(--success);">${{ booking.total_price }}</strong>
+        </div>
+    </div>
+
+    <div class="sns-status">
+        {% if sns_sent %}
+            📧 An email confirmation has been sent via <strong>Amazon SNS</strong>.
+        {% else %}
+            ℹ️ Booking saved to DynamoDB. (Set <code>SNS_TOPIC_ARN</code> to enable Amazon SNS email notifications.)
+        {% endif %}
+    </div>
+
+    <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+        <a href="{{ url_for('my_bookings') }}" class="btn btn-primary">View My Bookings</a>
+        <a href="{{ url_for('index') }}" class="btn btn-outline">Browse More Movies</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,260 @@
+{% extends "base.html" %}
+
+{% block title %}{{ movie.title }} - Select Seats{% endblock %}
+
+{% block extra_css %}
+<style>
+    .detail-layout {
+        display: grid;
+        grid-template-columns: 1fr 1.4fr;
+        gap: 2rem;
+        align-items: start;
+    }
+
+    .movie-info-card,
+    .seat-map-card {
+        background: var(--bg-card);
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        padding: 1.75rem;
+    }
+
+    .movie-banner {
+        height: 180px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 4rem;
+        margin-bottom: 1.25rem;
+    }
+
+    .info-list {
+        list-style: none;
+        margin: 1rem 0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        color: var(--text-muted);
+        font-size: 0.95rem;
+    }
+
+    .info-list strong {
+        color: var(--text-primary);
+    }
+
+    .screen {
+        background: linear-gradient(180deg, rgba(245, 197, 24, 0.4), transparent);
+        border-top: 3px solid var(--accent-gold);
+        text-align: center;
+        padding: 0.4rem;
+        margin-bottom: 1.5rem;
+        border-radius: 8px 8px 0 0;
+        font-size: 0.8rem;
+        letter-spacing: 3px;
+        color: var(--accent-gold);
+        font-weight: 700;
+    }
+
+    .seat-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 0.6rem;
+        align-items: center;
+        margin-bottom: 1.5rem;
+    }
+
+    .seat-row {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+    }
+
+    .row-label {
+        width: 22px;
+        font-weight: 700;
+        color: var(--text-muted);
+        font-size: 0.85rem;
+    }
+
+    .seat-checkbox {
+        display: none;
+    }
+
+    .seat-label {
+        width: 38px;
+        height: 36px;
+        border-radius: 6px;
+        background: var(--bg-primary);
+        border: 1px solid var(--border-color);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.78rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s;
+        user-select: none;
+    }
+
+    .seat-label:hover:not(.booked) {
+        border-color: var(--accent-gold);
+        color: var(--accent-gold);
+    }
+
+    .seat-checkbox:checked + .seat-label {
+        background: var(--accent-gold);
+        color: #0b0d17;
+        border-color: var(--accent-gold);
+    }
+
+    .seat-label.booked {
+        background: #334155;
+        color: #64748b;
+        cursor: not-allowed;
+        text-decoration: line-through;
+    }
+
+    .legend {
+        display: flex;
+        justify-content: center;
+        gap: 1.5rem;
+        margin-bottom: 1.5rem;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+
+    .legend-box {
+        width: 16px;
+        height: 16px;
+        border-radius: 4px;
+        border: 1px solid var(--border-color);
+    }
+
+    .booking-summary {
+        border-top: 1px solid var(--border-color);
+        padding-top: 1.25rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    @media (max-width: 820px) {
+        .detail-layout {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="detail-layout">
+    <section class="movie-info-card">
+        <div class="movie-banner" style="background: {{ movie.get('poster_color', '#1e3a8a') }};">
+            🎬
+        </div>
+        <h1>{{ movie.title }}</h1>
+        <ul class="info-list">
+            <li><strong>Genre:</strong> {{ movie.genre }}</li>
+            <li><strong>Location:</strong> {{ movie.location }}</li>
+            <li><strong>Showtime:</strong> {{ movie.showtime }}</li>
+            <li><strong>Duration:</strong> {{ movie.get('duration', '2h 00m') }}</li>
+            <li><strong>Rating:</strong> {{ movie.get('rating', 'PG-13') }}</li>
+            <li><strong>Ticket Price:</strong> <span style="color: var(--accent-gold); font-weight: 700;">${{ movie.price }}</span></li>
+        </ul>
+        <p style="color: var(--text-muted); font-size: 0.95rem;">
+            {{ movie.get('description', '') }}
+        </p>
+    </section>
+
+    <section class="seat-map-card">
+        <h2 style="margin-bottom: 1rem;">Select Your Seats</h2>
+        <div class="screen">SCREEN THIS WAY</div>
+
+        <form method="POST" action="{{ url_for('book_tickets', movie_id=movie.movie_id) }}" id="bookingForm">
+            <div class="seat-grid">
+                {% for row in seat_rows %}
+                    <div class="seat-row">
+                        <span class="row-label">{{ row }}</span>
+                        {% for col in seat_cols %}
+                            {% set seat_id = row ~ col %}
+                            {% if seat_id in booked_seats %}
+                                <span class="seat-label booked" title="Already Booked">{{ seat_id }}</span>
+                            {% else %}
+                                <input type="checkbox" class="seat-checkbox" id="seat-{{ seat_id }}" name="seats" value="{{ seat_id }}">
+                                <label for="seat-{{ seat_id }}" class="seat-label">{{ seat_id }}</label>
+                            {% endif %}
+                        {% endfor %}
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div class="legend">
+                <div class="legend-item">
+                    <span class="legend-box" style="background: var(--bg-primary);"></span> Available
+                </div>
+                <div class="legend-item">
+                    <span class="legend-box" style="background: var(--accent-gold);"></span> Selected
+                </div>
+                <div class="legend-item">
+                    <span class="legend-box" style="background: #334155;"></span> Booked
+                </div>
+            </div>
+
+            <div class="booking-summary">
+                <div>
+                    <div style="color: var(--text-muted); font-size: 0.9rem;">
+                        Selected: <strong id="selectedCount" style="color: var(--text-primary);">0</strong> seat(s)
+                        (<span id="selectedList">None</span>)
+                    </div>
+                    <div style="font-size: 1.25rem; font-weight: 800; color: var(--accent-gold);">
+                        Total: $<span id="totalPrice">0.00</span>
+                    </div>
+                </div>
+                {% if session.get('user_email') %}
+                    <button type="submit" class="btn btn-primary" id="bookBtn" disabled>Confirm Booking</button>
+                {% else %}
+                    <a href="{{ url_for('login') }}" class="btn btn-primary">Log In to Book</a>
+                {% endif %}
+            </div>
+        </form>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        const pricePerSeat = parseFloat("{{ movie.price }}") || 12.0;
+        const checkboxes = document.querySelectorAll('.seat-checkbox');
+        const selectedCountEl = document.getElementById('selectedCount');
+        const selectedListEl = document.getElementById('selectedList');
+        const totalPriceEl = document.getElementById('totalPrice');
+        const bookBtn = document.getElementById('bookBtn');
+
+        function updateSummary() {
+            const selected = Array.from(checkboxes)
+                .filter(cb => cb.checked)
+                .map(cb => cb.value);
+
+            selectedCountEl.textContent = selected.length;
+            selectedListEl.textContent = selected.length > 0 ? selected.join(', ') : 'None';
+            totalPriceEl.textContent = (selected.length * pricePerSeat).toFixed(2);
+
+            if (bookBtn) {
+                bookBtn.disabled = selected.length === 0;
+            }
+        }
+
+        checkboxes.forEach(cb => cb.addEventListener('change', updateSummary));
+    })();
+</script>
+{% endblock %}
